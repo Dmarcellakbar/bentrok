@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0b0a18">
+  <title>BENTROK — Duel Arena 3D</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three-addons/" } }</script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <!-- MENU -->
+  <div id="menu" class="screen menu">
+    <header class="logo">
+      <h1>BENTROK</h1>
+      <p class="sub">DUEL ARENA 3D</p>
+    </header>
+
+    <div class="menu-body">
+      <section class="pick">
+        <div class="pick-head"><h3 class="label">Pilih Petarung</h3><span id="loading" class="loading"></span></div>
+        <div id="charsel" class="charsel"></div>
+        <div id="movelist" class="movelist"></div>
+      </section>
+
+      <section class="modes">
+        <div class="card">
+          <h2>Singleplayer <small>Lawan CPU</small></h2>
+          <div id="difficulty" class="seg"></div>
+          <button id="btnCpu" class="btn primary">Mulai</button>
+        </div>
+        <div class="card">
+          <h2>Multiplayer <small>Kode room</small></h2>
+          <button id="btnCreate" class="btn primary">Buat Room</button>
+          <div class="join">
+            <input id="codeInput" maxlength="4" placeholder="KODE" autocomplete="off" spellcheck="false">
+            <button id="btnJoin" class="btn">Gabung</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="menu-foot">
+      <button id="btnHelp" class="btn small">Kontrol</button>
+      <p class="credit">Karakter 3D: <a href="https://kaylousberg.itch.io/kaykit-adventurers" target="_blank" rel="noopener">KayKit Adventurers</a> · Kay Lousberg (CC0)</p>
+    </footer>
+  </div>
+
+  <!-- CONTROLS HELP -->
+  <div id="help" class="modal hidden">
+    <div class="modal-box">
+      <h2>Kontrol</h2>
+      <p class="touch-only touch-hint">Layar sentuh: joystick kiri untuk maju, mundur, lompat (geser ke atas), dan jongkok (geser ke bawah). Tombol kanan untuk menyerang. Huruf di tombol sama dengan tabel di bawah.</p>
+      <table>
+        <tr><td><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></td><td>Maju / mundur (mundur atau diam = blok atas &amp; tengah)</td></tr>
+        <tr><td><kbd>S</kbd> / <kbd>↓</kbd></td><td>Jongkok (blok serangan bawah, menghindari serangan atas)</td></tr>
+        <tr><td><kbd>W</kbd> / <kbd>↑</kbd></td><td>Lompat (tekan tombol serang di udara = tendangan lompat)</td></tr>
+        <tr><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>Langkah samping ke dalam / ke luar layar (menghindar 3D)</td></tr>
+        <tr><td><kbd>U</kbd> <kbd>I</kbd></td><td>Pukulan kiri / kanan</td></tr>
+        <tr><td><kbd>J</kbd> <kbd>K</kbd></td><td>Tendangan kiri / kanan</td></tr>
+        <tr><td><kbd>O</kbd></td><td>Bantingan (tidak bisa diblok, gagal jika lawan jongkok)</td></tr>
+        <tr><td><kbd>P</kbd></td><td>ULTIMATE: butuh bar energi penuh. Energi terisi saat memukul, kena pukul, atau memblok. Bisa juga dipakai langsung setelah serangan yang kena</td></tr>
+        <tr><td><kbd>L</kbd></td><td>Serangan senjata. Arah + <kbd>L</kbd> memberi jurus berbeda tiap karakter (lihat panel petarung di menu)</td></tr>
+        <tr><td colspan="2" class="sep">Jurus</td></tr>
+        <tr><td><kbd>U</kbd> <kbd>I</kbd> <kbd>K</kbd></td><td>Kombo 3 serangan (jab, silang, tendangan akhir)</td></tr>
+        <tr><td><kbd>I</kbd> <kbd>J</kbd></td><td>Hook lalu tendangan tengah</td></tr>
+        <tr><td>Maju + <kbd>I</kbd></td><td>Uppercut peluncur: lawan terlempar, lanjutkan pukulan di udara (juggle)</td></tr>
+        <tr><td>Maju + <kbd>J</kbd></td><td>Tendangan dorong</td></tr>
+        <tr><td>Jongkok + <kbd>K</kbd></td><td>Sapuan bawah (menjatuhkan)</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Kembali ke menu</td></tr>
+      </table>
+      <button id="btnHelpClose" class="btn primary">Tutup</button>
+    </div>
+  </div>
+
+  <!-- LOBBY -->
+  <div id="lobby" class="screen hidden">
+    <div class="card lobby-card">
+      <h2>Room</h2>
+      <div id="roomCode" class="code">····</div>
+      <p id="lobbyMsg">Menghubungkan…</p>
+      <div class="row">
+        <button id="btnCopy" class="btn">Salin Link</button>
+        <button id="btnCancel" class="btn">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="top">
+      <div class="side p0">
+        <div class="name" id="n0"></div>
+        <div class="bar"><div class="dmg" id="d0"></div><div class="hp" id="h0"></div></div>
+        <div class="energy" id="eb0"><div class="fill" id="e0"></div><span>ENERGI</span></div>
+        <div class="wins" id="w0"></div>
+      </div>
+      <div class="timer" id="timer">60</div>
+      <div class="side p1">
+        <div class="name" id="n1"></div>
+        <div class="bar"><div class="dmg" id="d1"></div><div class="hp" id="h1"></div></div>
+        <div class="energy" id="eb1"><div class="fill" id="e1"></div><span>ENERGI</span></div>
+        <div class="wins" id="w1"></div>
+      </div>
+    </div>
+    <div id="ultDim"></div>
+    <div id="ultBanner"><small id="ultWho"></small><b id="ultName"></b></div>
+    <div id="announce"></div>
+    <div id="combo0" class="combo left"></div>
+    <div id="combo1" class="combo right"></div>
+    <div id="netinfo"></div>
+    <button id="btnQuit" class="btn small quit"><span class="kb-only">Keluar (Esc)</span><span class="touch-only">✕</span></button>
+    <button id="btnFull" class="btn small full touch-only">⛶</button>
+
+    <!-- Touch controls (shown on phones/tablets) -->
+    <div id="touch" class="touch-only">
+      <div id="stick"><div id="knob"></div></div>
+      <div class="tside">
+        <button class="tb small" data-k="su">⤒<small>Samping</small></button>
+        <button class="tb small" data-k="sd">⤓<small>Samping</small></button>
+        <button class="tb small" data-k="th">O<small>Banting</small></button>
+      </div>
+      <div class="tbtns">
+        <button class="tb" data-k="rp" style="--x:1;--y:0">I<small>Pukul Ka</small></button>
+        <button class="tb" data-k="lp" style="--x:0;--y:1">U<small>Pukul Ki</small></button>
+        <button class="tb" data-k="rk" style="--x:2;--y:1">K<small>Tendang Ka</small></button>
+        <button class="tb" data-k="lk" style="--x:1;--y:2">J<small>Tendang Ki</small></button>
+        <button class="tb wp" data-k="wp" style="--x:0;--y:-0.15">L<small>Senjata</small></button>
+        <button class="tb ult" id="tbUlt" data-k="ul" style="--x:2;--y:-0.15">P<small>ULTIMATE</small></button>
+      </div>
+    </div>
+    <div id="endmenu" class="hidden">
+      <p id="endMsg"></p>
+      <div class="row">
+        <button id="btnRematch" class="btn primary">Main Lagi</button>
+        <button id="btnMenu" class="btn">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rotate"><div>📱↻</div><p>Putar HP ke mode <b>landscape</b> untuk bermain</p></div>
+  <div id="toast"></div>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

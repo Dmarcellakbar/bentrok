@@ -1,0 +1,16 @@
+name: Usulan fitur
+description: Ide jurus, karakter, mode, atau perbaikan lain
+labels: [enhancement]
+body:
+  - type: textarea
+    id: usulan
+    attributes:
+      label: Usulan
+      description: Apa yang ingin ditambahkan atau diubah, dan kenapa?
+    validations:
+      required: true
+  - type: textarea
+    id: rincian
+    attributes:
+      label: Rincian (opsional)
+      description: Contoh tombol, frame data, animasi KayKit yang dipakai, sketsa tampilan, dll.

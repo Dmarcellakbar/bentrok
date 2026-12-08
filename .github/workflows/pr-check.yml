@@ -1,0 +1,48 @@
+# Required status check for pull requests.
+# - into `cadangan`: must close an open issue that is assigned to the PR author (taken with /take)
+# - into `master`:   only the `cadangan` branch of this repo may be merged
+name: Cek PR
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  cek-pr:
+    name: Cek PR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const repoName = `${context.repo.owner}/${context.repo.repo}`;
+            const fromThisRepo = pr.head.repo && pr.head.repo.full_name === repoName;
+            const author = pr.user.login;
+
+            if (pr.base.ref === 'master') {
+              if (fromThisRepo && pr.head.ref === 'cadangan') return core.info('cadangan -> master: OK');
+              return core.setFailed('Pull request ke `master` tidak diterima. Ubah base branch pull request ini menjadi `cadangan`.');
+            }
+            if (pr.base.ref !== 'cadangan') return core.info(`Base ${pr.base.ref}: tidak ada aturan.`);
+
+            const nums = [...(pr.body || '').matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b/gi)].map(m => Number(m[1]));
+            if (!nums.length) {
+              return core.setFailed('Pull request harus terhubung ke issue. Tulis `Closes #<nomor-issue>` di deskripsi, setelah mengambil issue tersebut dengan komentar `/take`.');
+            }
+            const problems = [];
+            for (const n of nums) {
+              let issue;
+              try { ({ data: issue } = await github.rest.issues.get({ ...context.repo, issue_number: n })); }
+              catch { problems.push(`#${n} tidak ditemukan`); continue; }
+              if (issue.pull_request) { problems.push(`#${n} adalah pull request, bukan issue`); continue; }
+              if (issue.state !== 'open') { problems.push(`#${n} sudah ditutup`); continue; }
+              if (issue.assignees.some(a => a.login === author)) return core.info(`Terhubung ke issue #${n} milik ${author}: OK`);
+              problems.push(`#${n} belum kamu ambil (komentari \`/take\` di issue tersebut)`);
+            }
+            core.setFailed(`Issue tidak valid: ${problems.join('; ')}. Setelah memperbaiki, edit deskripsi pull request agar pengecekan berjalan ulang.`);

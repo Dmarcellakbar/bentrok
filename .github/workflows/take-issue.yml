@@ -1,0 +1,50 @@
+# "/take" in an issue comment assigns the issue to the commenter (if nobody has it yet).
+# "/lepas" removes the commenter from the issue.
+name: Ambil Issue
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+jobs:
+  take:
+    if: ${{ !github.event.issue.pull_request && (startsWith(github.event.comment.body, '/take') || startsWith(github.event.comment.body, '/lepas')) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const user = context.payload.comment.user.login;
+            const cmd = context.payload.comment.body.trim().split(/\s+/)[0];
+            const ref = { ...context.repo, issue_number: issue.number };
+            const reply = body => github.rest.issues.createComment({ ...ref, body });
+            const assignees = issue.assignees.map(a => a.login);
+
+            if (cmd === '/lepas') {
+              if (!assignees.includes(user)) return reply(`@${user} kamu tidak sedang memegang issue ini.`);
+              await github.rest.issues.removeAssignees({ ...ref, assignees: [user] });
+              return reply(`@${user} sudah melepas issue ini. Issue terbuka untuk diambil orang lain.`);
+            }
+
+            if (issue.state !== 'open') return reply(`@${user} issue ini sudah ditutup.`);
+            if (assignees.includes(user)) return reply(`@${user} issue ini memang sudah milikmu.`);
+            if (assignees.length) return reply(`@${user} issue ini sudah diambil oleh ${assignees.join(', ')}. Silakan pilih issue lain.`);
+
+            await github.rest.issues.addAssignees({ ...ref, assignees: [user] });
+            const { data } = await github.rest.issues.get(ref);
+            if (!data.assignees.some(a => a.login === user)) {
+              return reply(`@${user} gagal mengambil issue ini secara otomatis. Maintainer akan meng-assign kamu secara manual.`);
+            }
+            await reply([
+              `@${user} issue ini sekarang milikmu.`,
+              '',
+              `1. Fork repo ini, lalu buat branch baru dari \`cadangan\`.`,
+              `2. Buka pull request ke branch \`cadangan\` (bukan \`master\`).`,
+              `3. Tulis \`Closes #${issue.number}\` di deskripsi pull request.`,
+              '',
+              'Batal mengerjakan? Komentari `/lepas`.',
+            ].join('\n'));

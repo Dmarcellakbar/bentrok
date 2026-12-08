@@ -1,0 +1,25 @@
+name: Laporan bug
+description: Ada yang tidak berjalan semestinya
+labels: [bug]
+body:
+  - type: textarea
+    id: apa
+    attributes:
+      label: Apa yang terjadi?
+      description: Jelaskan bug-nya dan apa yang seharusnya terjadi.
+    validations:
+      required: true
+  - type: textarea
+    id: langkah
+    attributes:
+      label: Langkah untuk memunculkan bug
+      placeholder: |
+        1. Pilih karakter ...
+        2. Tekan ...
+    validations:
+      required: true
+  - type: input
+    id: perangkat
+    attributes:
+      label: Perangkat & browser
+      placeholder: "Contoh: Android 14, Chrome 131 / Windows 11, Firefox"
